@@ -8,7 +8,9 @@
 
 A free, open-source viewer of URDF and xacro robot models for macOS. No ROS needed.
 
-<img src="docs/robots.webp" width="860" alt="A Franka arm, a waving Unitree G1 humanoid, a Unitree Go2 and a small SO-101 arm on a blue background, drawn by RobotLook">
+<a href="docs/intro.mp4"><img src="docs/intro.webp" width="860" alt="Pressing space on a robot file in Finder shows the robot. In the RobotLook window its joints move with sliders and by dragging, parts show their mass, a template gets a gripper from its settings, and a mistake disappears when the file is fixed"></a>
+
+<sub><a href="docs/intro.mp4">Watch with sound</a></sub>
 
 </div>
 
@@ -22,6 +24,10 @@ A free, open-source viewer of URDF and xacro robot models for macOS. No ROS need
 - **Follows your work.** Save the file in your editor and the robot changes at once, in the same pose. If you save it half-finished, the last good robot stays.
 - **Gives it on.** Save a picture for your paper or slides, also without a background, or export a template as plain URDF.
 
+<div align="center">
+<img src="docs/window.webp" width="860" alt="The RobotLook window with a Unitree G1. The torso is selected, a card shows its mass, joint and file, yellow dots mark the center of mass of each part">
+</div>
+
 ## Install
 
 1. Download RobotLook.dmg from [Releases](https://github.com/liborvyleta/RobotLook/releases/latest), open it and drag RobotLook onto Applications.
@@ -31,6 +37,10 @@ A free, open-source viewer of URDF and xacro robot models for macOS. No ROS need
 Opening it once also turns on the preview in Finder. RobotLook needs macOS 14 or later and works on Apple silicon and Intel.
 
 No robot at hand? Try the [Franka arms](https://github.com/frankarobotics/franka_description), the [Unitree robots](https://github.com/unitreerobotics/unitree_ros) or the [SO-101](https://github.com/TheRobotStudio/SO-ARM100). Download the whole repository, because a URDF file only names its meshes.
+
+<div align="center">
+<img src="docs/robots.webp" width="860" alt="A Franka arm, a waving Unitree G1 humanoid, a Unitree Go2 and a small SO-101 arm on a blue background, drawn by RobotLook">
+</div>
 
 ## Build from source
 
