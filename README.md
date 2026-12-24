@@ -1,0 +1,60 @@
+<div align="center">
+
+<img src="docs/icon.png" width="120" alt="">
+
+# RobotLook
+
+**Look at a robot by pressing the space bar.**
+
+A free, open-source viewer of URDF and xacro robot models for macOS. No ROS needed.
+
+<img src="docs/robots.webp" width="860" alt="A Franka arm, a waving Unitree G1 humanoid, a Unitree Go2 and a small SO-101 arm on a blue background, drawn by RobotLook">
+
+</div>
+
+## What it does
+
+- **Previews in Finder.** Select a `.urdf` or `.xacro` file and press space. The robot is there, with all its parts, and you can turn it around.
+- **Opens xacro without ROS.** Templates are filled in on your Mac. When one describes several robots, RobotLook asks which one you want, and its settings are there to change.
+- **Moves every joint.** Use a slider, type an exact number, hold <kbd>⌥</kbd> and drag a part of the robot, or let all joints swing at once.
+- **Finds mistakes.** Missing meshes, joints without limits, links that hang in the air, meshes in millimeters, and masses or inertias that no real object can have.
+- **Shows what is inside.** Collision shapes, the axes of each link, centers of mass and inertia. Click a part to see its mass, joint and file.
+- **Follows your work.** Save the file in your editor and the robot changes at once, in the same pose. If you save it half-finished, the last good robot stays.
+- **Gives it on.** Save a picture for your paper or slides, also without a background, or export a template as plain URDF.
+
+## Install
+
+1. Download RobotLook.dmg from [Releases](https://github.com/liborvyleta/RobotLook/releases/latest), open it and drag RobotLook onto Applications.
+2. Open RobotLook. macOS will say it can't verify the app, because it isn't notarized by Apple.
+3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+
+Opening it once also turns on the preview in Finder. RobotLook needs macOS 14 or later and works on Apple silicon and Intel.
+
+No robot at hand? Try the [Franka arms](https://github.com/frankarobotics/franka_description), the [Unitree robots](https://github.com/unitreerobotics/unitree_ros) or the [SO-101](https://github.com/TheRobotStudio/SO-ARM100). Download the whole repository, because a URDF file only names its meshes.
+
+## Build from source
+
+With Xcode 26 or later:
+
+```sh
+git clone https://github.com/liborvyleta/RobotLook.git
+cd RobotLook
+scripts/build.sh --install
+```
+
+`swift test` runs the tests.
+
+## Good to know
+
+- Meshes can be STL, DAE or OBJ. SDF and MJCF robots aren't supported.
+- The xacro reader is written from scratch. Compared with the original on 521 files from 14 public repositories, it gives the same result for 494 of the 495 files that the original can open.
+- RobotLook shows robots, it doesn't simulate them. There is no gravity and parts can pass through each other.
+- The Finder preview may read files in other folders, because that is where the meshes are. Nothing leaves your Mac.
+
+Something doesn't look right? [Open an issue](https://github.com/liborvyleta/RobotLook/issues) and attach the robot, or a link to it.
+
+---
+
+Made by [Libor Výleta](https://www.linkedin.com/in/libor-vyleta/) · [MIT License](LICENSE)
+
+<sub>The robots in the pictures belong to their makers and aren't part of RobotLook, which has no connection to them: FR3 by Franka Robotics (Apache 2.0), G1 and Go2 by Unitree Robotics (BSD 3-Clause), SO-101 by The Robot Studio (Apache 2.0).</sub>
