@@ -18,7 +18,7 @@ A free, open-source viewer of URDF and xacro robot models for macOS. No ROS need
 
 - **Previews in Finder.** Select a `.urdf` or `.xacro` file and press space. The robot is there, with all its parts, and you can turn it around.
 - **Opens xacro without ROS.** Templates are filled in on your Mac. When one describes several robots, RobotLook asks which one you want, and its settings are there to change.
-- **Moves every joint.** Use a slider, type an exact number, hold <kbd>⌥</kbd> and drag a part of the robot, or let all joints swing at once.
+- **Moves every joint.** Use a slider, type an exact number, click a part of the robot and drag it, or let all joints swing at once.
 - **Finds mistakes.** Missing meshes, joints without limits, links that hang in the air, meshes in millimeters, and masses or inertias that no real object can have.
 - **Shows what is inside.** Collision shapes, the axes of each link, centers of mass and inertia. Click a part to see its mass, joint and file.
 - **Follows your work.** Save the file in your editor and the robot changes at once, in the same pose. If you save it half-finished, the last good robot stays.

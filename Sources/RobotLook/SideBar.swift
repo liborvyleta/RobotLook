@@ -54,7 +54,7 @@ private struct JointList: View {
             list
             if model.scene?.robot.controls.isEmpty == false {
                 Divider()
-                Text("You can also hold ⌥ and drag a part of the robot.").font(.caption).foregroundStyle(.secondary).padding(8)
+                Text("You can also click a part of the robot and drag it.").font(.caption).foregroundStyle(.secondary).padding(8)
             }
         }
     }

@@ -153,6 +153,7 @@ private struct PartCard: View {
                 }
             }
             .font(.callout)
+            if scene.control(moving: link.name) != nil { Text("Drag the part to move it.").font(.caption).foregroundStyle(.secondary) }
         }
         .padding(12)
         .frame(maxWidth: 340, alignment: .leading)

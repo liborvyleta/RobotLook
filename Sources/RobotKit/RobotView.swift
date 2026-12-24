@@ -1,12 +1,12 @@
 import AppKit
 import SceneKit
 
-/// Shows a robot. Drag to turn it, scroll or pinch to come closer.
+/// Shows a robot. Drag to turn it, scroll or pinch to come closer. A selected part moves when it is dragged.
 public final class RobotView: SCNView {
     public private(set) var robot: RobotScene?
     /// Called with the link under a click, or nil for the space around the robot.
     public var onSelect: ((String?) -> Void)?
-    /// Called while a part is dragged with ⌥, with its joint and how far to move it.
+    /// Called while the selected part is dragged, or any part with ⌥, with its joint and how far to move it.
     public var onDrag: ((Robot.Joint, Double) -> Void)?
 
     public override init(frame: NSRect, options: [String: Any]? = nil) {
@@ -16,6 +16,7 @@ public final class RobotView: SCNView {
         defaultCameraController.interactionMode = .orbitTurntable
         defaultCameraController.inertiaEnabled = true
         setAccessibilityRole(.image)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -58,16 +59,44 @@ public final class RobotView: SCNView {
     private var pressed: CGPoint?
 
     public override func mouseDown(with event: NSEvent) {
-        let place = convert(event.locationInWindow, from: nil)
-        if event.modifierFlags.contains(.option), onDrag != nil, let robot, let hit = part(at: place), let joint = robot.control(moving: hit.link), let node = robot.links[hit.link] {
-            // Remembers the point in the link's own axes, so it goes along with the link.
-            grip = Grip(link: hit.link, joint: joint, point: node.simdWorldTransform.inverse * SIMD4(hit.point, 1), last: place)
-            onSelect?(hit.link)
+        let place = convert(event.locationInWindow, from: nil), isQuick = event.modifierFlags.contains(.option)
+        pressed = nil
+        if event.clickCount == 2, !isQuick { return fit() }
+        if let grip = handle(at: place, isQuick: isQuick) {
+            self.grip = grip
+            NSCursor.closedHand.set()
+            if isQuick { onSelect?(grip.link) } else { pressed = place }
             return
         }
         pressed = place
-        if event.clickCount == 2 { pressed = nil; return fit() }
         super.mouseDown(with: event)
+    }
+
+    /// The part to hold at a place: the selected one with all that is fixed to it, or any when `isQuick`.
+    private func handle(at place: CGPoint, isQuick: Bool) -> Grip? {
+        guard onDrag != nil, let robot else { return nil }
+        let chosen = robot.selected.flatMap { robot.control(moving: $0) }
+        guard isQuick || chosen != nil, let hit = part(at: place), let joint = robot.control(moving: hit.link), let node = robot.links[hit.link],
+              isQuick || joint.name == chosen?.name else { return nil }
+        // Remembers the point in the link's own axes, so it goes along with the link.
+        return Grip(link: hit.link, joint: joint, point: node.simdWorldTransform.inverse * SIMD4(hit.point, 1), last: place)
+    }
+
+    // A hand shows what can be dragged.
+    private var showsHand = false
+
+    public override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        // Something else may lie over the robot, like the card of a part.
+        let isOnTop = window?.contentView?.hitTest(event.locationInWindow)?.isDescendant(of: self) == true
+        let holds = isOnTop && handle(at: convert(event.locationInWindow, from: nil), isQuick: event.modifierFlags.contains(.option)) != nil
+        if holds { NSCursor.openHand.set() } else if showsHand { NSCursor.arrow.set() }
+        showsHand = holds
+    }
+
+    public override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        if showsHand, grip == nil { NSCursor.arrow.set(); showsHand = false }
     }
 
     public override func mouseDragged(with event: NSEvent) {
@@ -77,7 +106,10 @@ public final class RobotView: SCNView {
             return super.mouseDragged(with: event)
         }
         guard let robot, let node = robot.links[grip.link] else { return }
-        let place = convert(event.locationInWindow, from: nil), p = node.simdWorldTransform * grip.point, point = SIMD3(p.x, p.y, p.z)
+        let place = convert(event.locationInWindow, from: nil)
+        // A click with a slightly shaking hand moves nothing.
+        if let from = pressed { if hypot(place.x - from.x, place.y - from.y) > 3 { pressed = nil } else { return } }
+        let p = node.simdWorldTransform * grip.point, point = SIMD3(p.x, p.y, p.z)
         // How far the held point goes on the screen for a small step of the joint, and from that the step that keeps it under the pointer.
         let step: Float = 0.01, a = projectPoint(SCNVector3(point)), b = projectPoint(SCNVector3(point + robot.drift(of: point, by: grip.joint) * step))
         let way = SIMD2(Double(b.x - a.x), Double(b.y - a.y)) / Double(step), length = simd_length_squared(way)
@@ -93,9 +125,9 @@ public final class RobotView: SCNView {
     }
 
     public override func mouseUp(with event: NSEvent) {
-        if grip != nil { grip = nil; return }
         if let place = pressed { onSelect?(part(at: place)?.link) }
         pressed = nil
+        if grip != nil { grip = nil; showsHand = true; return NSCursor.openHand.set() }
         super.mouseUp(with: event)
     }
 

@@ -58,6 +58,28 @@ import XCTest
         XCTAssertEqual(now.y, from.y + 80, accuracy: 12)
     }
 
+    /// After a click a part can be dragged as it is, without a key.
+    func testSelectedPartCanBeDragged() throws {
+        let (view, scene, window) = try open()
+        var value = 0.0, clicks: [String?] = []
+        view.onDrag = { joint, step in value += step; scene.pose([joint.name: value]) }
+        view.onSelect = { clicks.append($0); scene.selected = $0 }
+        let held = SIMD3<Float>(0.05, 0.9, 0), from = try place(held, view, scene)
+        func drag(_ steps: Int) throws {
+            view.mouseDown(with: try event(.leftMouseDown, from, window))
+            for i in 0..<steps { view.mouseDragged(with: try event(.leftMouseDragged, CGPoint(x: from.x, y: from.y + CGFloat(i + 1) * 4), window)) }
+            view.mouseUp(with: try event(.leftMouseUp, from, window))
+        }
+        try drag(20)
+        XCTAssertEqual(value, 0, "a part that isn't selected stays, the robot turns instead")
+        view.fit()
+        try drag(0)
+        XCTAssertEqual(clicks, ["arm"])
+        try drag(20)
+        XCTAssertEqual(try place(held, view, scene).y, from.y + 80, accuracy: 12)
+        XCTAssertEqual(clicks, ["arm"], "a drag isn't a click")
+    }
+
     /// Close to the joint the same drag has to turn the arm more.
     func testPartHeldNearItsJointFollowsToo() throws {
         let (view, scene, window) = try open()

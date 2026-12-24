@@ -82,7 +82,7 @@ public final class RobotScene: @unchecked Sendable {
     }
 
     /// The nearest joint that a person can move and that moves this link too.
-    func control(moving link: String) -> Robot.Joint? {
+    public func control(moving link: String) -> Robot.Joint? {
         var name = link, steps = 0
         while let joint = robot.joints.first(where: { $0.child == name }), steps < robot.joints.count {
             if joint.moves { return joint.mimic == nil ? joint : robot.controls.first { $0.name == joint.mimic?.joint } }
