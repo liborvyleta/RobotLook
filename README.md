@@ -8,6 +8,12 @@
 
 A free, open-source viewer of URDF and xacro robot models for macOS. No ROS needed.
 
+[![Release](https://img.shields.io/github/v/release/liborvyleta/RobotLook?color=0a48a6)](https://github.com/liborvyleta/RobotLook/releases/latest)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-0a48a6)
+[![MIT License](https://img.shields.io/badge/license-MIT-0a48a6)](LICENSE)
+
+### [Download for Mac](https://github.com/liborvyleta/RobotLook/releases/latest/download/RobotLook.dmg)
+
 <a href="docs/intro.mp4"><img src="docs/intro.webp" width="860" alt="Pressing space on a robot file in Finder shows the robot. In the RobotLook window its joints move with sliders and by dragging, parts show their mass, a template gets a gripper from its settings, and a mistake disappears when the file is fixed"></a>
 
 <sub><a href="docs/intro.mp4">Watch with sound</a></sub>
@@ -31,7 +37,7 @@ A free, open-source viewer of URDF and xacro robot models for macOS. No ROS need
 
 ## Install
 
-1. Download RobotLook.dmg from [Releases](https://github.com/liborvyleta/RobotLook/releases/latest), open it and drag RobotLook onto Applications.
+1. Download [RobotLook.dmg](https://github.com/liborvyleta/RobotLook/releases/latest/download/RobotLook.dmg), open it and drag RobotLook onto Applications.
 2. Open RobotLook. macOS will say it can't verify the app, because it isn't notarized by Apple.
 3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 
