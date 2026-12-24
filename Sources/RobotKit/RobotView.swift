@@ -85,7 +85,10 @@ public final class RobotView: SCNView {
         grip.last = place
         self.grip = grip
         // Seen along its path the point hardly moves on the screen, which would turn a small drag into a leap.
-        let steady = pow(0.15 * Double(bounds.height), 2)
+        // So it counts as moving at least at a third of the speed it would have when seen from the side.
+        let side = pointOfView?.simdWorldRight ?? [1, 0, 0], c = projectPoint(SCNVector3(point + side * step))
+        let scale = hypot(Double(c.x - a.x), Double(c.y - a.y)) / Double(step), full = Double(simd_length(robot.drift(of: point, by: grip.joint))) * scale
+        let steady = pow(max(full / 3, 16), 2)
         if length > 0 { onDrag?(grip.joint, simd_dot(moved, way) / max(length, steady)) }
     }
 

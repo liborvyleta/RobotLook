@@ -58,6 +58,29 @@ import XCTest
         XCTAssertEqual(now.y, from.y + 80, accuracy: 12)
     }
 
+    /// Close to the joint the same drag has to turn the arm more.
+    func testPartHeldNearItsJointFollowsToo() throws {
+        let (view, scene, window) = try open()
+        var value = 0.0
+        view.onDrag = { joint, step in value += step; scene.pose([joint.name: value]) }
+        let held = SIMD3<Float>(0.05, 0.16, 0), from = try place(held, view, scene)
+        view.mouseDown(with: try event(.leftMouseDown, from, window, .option))
+        for i in 1...12 { view.mouseDragged(with: try event(.leftMouseDragged, CGPoint(x: from.x, y: from.y + CGFloat(i) * 2), window, .option)) }
+        XCTAssertEqual(try place(held, view, scene).y, from.y + 24, accuracy: 6)
+    }
+
+    /// Seen from the end of its path, a part must not jump when it is dragged a little.
+    func testPartMovingTowardsTheCameraDoesNotLeap() throws {
+        let (view, scene, window) = try open()
+        var value = Double.pi / 2
+        scene.pose(["turn": value])
+        view.onDrag = { joint, step in value += step; scene.pose([joint.name: value]) }
+        let held = SIMD3<Float>(0.05, 0.9, 0), from = try place(held, view, scene)
+        view.mouseDown(with: try event(.leftMouseDown, from, window, .option))
+        view.mouseDragged(with: try event(.leftMouseDragged, CGPoint(x: from.x + 6, y: from.y + 6), window, .option))
+        XCTAssertLessThan(abs(value - .pi / 2), 0.15)
+    }
+
     func testDragIsNotAClick() throws {
         let (view, _, window) = try open()
         view.onSelect = { _ in XCTFail("a drag isn't a click") }
