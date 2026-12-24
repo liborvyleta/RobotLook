@@ -52,6 +52,11 @@ struct RobotWindow: View {
     private func footer(_ scene: RobotScene) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(scene.summary)
+            if let first = model.colliding.first {
+                let more = model.colliding.count - 1
+                Label("\(first.a) hits \(first.b)" + (more > 0 ? " and \(more) more" : ""), systemImage: "exclamationmark.octagon")
+                    .foregroundStyle(.red).help(model.colliding.map { "\($0.a) – \($0.b)" }.joined(separator: "\n"))
+            }
             if let warning = model.trouble ?? scene.warning {
                 Label(warning, systemImage: "exclamationmark.triangle").help(scene.missing.joined(separator: "\n"))
             }

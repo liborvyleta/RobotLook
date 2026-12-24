@@ -69,6 +69,7 @@ public final class RobotScene: @unchecked Sendable {
             node.simdTransform = joint.origin * joint.motion(at: values[joint.name] ?? 0)
         }
         overlays.follow(self)
+        if findsCollisions { checkCollisions() }
     }
 
     /// The link whose shapes include this node.
@@ -102,28 +103,65 @@ public final class RobotScene: @unchecked Sendable {
     // MARK: Showing one link
 
     /// Colors one link, so it stands out.
-    public var selected: String? {
+    public var selected: String? { didSet { if selected != oldValue { repaint() } } }
+
+    /// Two links that run into each other.
+    public struct Collision: Hashable, Sendable { public var a: String, b: String }
+    /// Links that run into each other in the present pose. They are red. Always empty unless `findsCollisions`.
+    public private(set) var colliding: [Collision] = []
+    public var findsCollisions = false {
         didSet {
-            guard selected != oldValue else { return }
-            for (node, geometry) in painted { node.geometry = geometry }
-            painted = []
-            guard let selected else { return }
-            for shape in shapes(of: selected) {
+            guard findsCollisions != oldValue else { return }
+            checkCollisions()
+        }
+    }
+    private var contacts: Contacts?
+
+    /// Reads the shapes for `findsCollisions` in the background, because large meshes take a moment.
+    @MainActor public func prepareCollisions() async {
+        let plan = Contacts.Plan(self)
+        contacts = await Task.detached(priority: .utility) { Contacts(plan) }.value
+        checkCollisions()
+    }
+
+    private func checkCollisions() {
+        let now = findsCollisions ? contacts?.overlapping { links[$0]?.simdWorldTransform } ?? [] : []
+        guard now != colliding else { return }
+        colliding = now
+        repaint()
+    }
+
+    private enum Tint { case selected, colliding }
+    private var painted: [String: (tint: Tint, nodes: [(SCNNode, SCNGeometry)])] = [:]
+
+    private func repaint() {
+        var wanted: [String: Tint] = [:]
+        if let selected { wanted[selected] = .selected }
+        for pair in colliding { wanted[pair.a] = .colliding; wanted[pair.b] = .colliding }
+        for (link, old) in painted where wanted[link] != old.tint {
+            for (node, geometry) in old.nodes { node.geometry = geometry }
+            painted[link] = nil
+        }
+        for (link, tint) in wanted where painted[link] == nil {
+            var nodes: [(SCNNode, SCNGeometry)] = []
+            for shape in shapes(of: link) {
                 shape.enumerateHierarchy { node, _ in
                     guard let original = node.geometry, let copy = original.copy() as? SCNGeometry else { return }
-                    painted.append((node, original))
+                    nodes.append((node, original))
                     copy.materials = original.materials.map { material in
                         let tinted = material.copy() as! SCNMaterial
-                        tinted.multiply.contents = NSColor(srgbRed: 0.55, green: 0.75, blue: 1, alpha: 1)
-                        tinted.emission.contents = NSColor(srgbRed: 0.02, green: 0.16, blue: 0.45, alpha: 1)
+                        tinted.multiply.contents = tint == .selected ? NSColor(srgbRed: 0.55, green: 0.75, blue: 1, alpha: 1) : NSColor(srgbRed: 1, green: 0.55, blue: 0.5, alpha: 1)
+                        tinted.emission.contents = tint == .selected ? NSColor(srgbRed: 0.02, green: 0.16, blue: 0.45, alpha: 1) : NSColor(srgbRed: 0.5, green: 0.03, blue: 0.02, alpha: 1)
                         return tinted
                     }
                     node.geometry = copy
                 }
             }
+            painted[link] = (tint, nodes)
         }
     }
-    private var painted: [(SCNNode, SCNGeometry)] = []
+
+    func collisionShapes(of link: String) -> [SCNNode] { shapes(of: link).filter { child in collisions.contains { $0 === child } } }
 
     private func shapes(of link: String) -> [SCNNode] {
         guard let node = links[link] else { return [] }

@@ -17,6 +17,9 @@ final class RobotModel {
     private(set) var trouble: String?
     var pose: [String: Double] = [:] { didSet { apply() } }
     var showsCollisions = false { didSet { scene?.showsCollisions = showsCollisions } }
+    /// Whether links that run into each other turn red.
+    var findsCollisions = true { didSet { withoutAnimation { scene?.findsCollisions = findsCollisions }; colliding = scene?.colliding ?? [] } }
+    private(set) var colliding: [RobotScene.Collision] = []
     var marks: Marks = [] { didSet { withoutAnimation { scene?.show(marks) } } }
     /// The link that was clicked.
     var selected: String? { didSet { if selected != oldValue { withoutAnimation { scene?.selected = selected } } } }
@@ -74,11 +77,13 @@ final class RobotModel {
             trouble = nil
             state = .ready(scene)
             scene.showsCollisions = showsCollisions
+            scene.findsCollisions = findsCollisions
             withoutAnimation {
                 scene.show(marks)
                 if let selected, scene.robot.links.contains(where: { $0.name == selected }) { scene.selected = selected } else { selected = nil }
             }
             apply()
+            Task { await scene.prepareCollisions(); if self.scene === scene { apply() } }
         } catch {
             let problem = error as? Xacro.Problem
             if let choice = problem?.choice { choices[choice.argument] = choice.values }
@@ -144,7 +149,10 @@ final class RobotModel {
         }, uniquingKeysWith: { a, _ in a })
     }
 
-    private func apply() { withoutAnimation { scene?.pose(pose) } }
+    private func apply() {
+        withoutAnimation { scene?.pose(pose) }
+        if let now = scene?.colliding, now != colliding { colliding = now }
+    }
 
     private func withoutAnimation(_ change: () -> Void) {
         SCNTransaction.begin(); SCNTransaction.animationDuration = 0

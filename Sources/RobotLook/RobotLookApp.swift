@@ -65,6 +65,7 @@ struct ShowToggles: View {
 
     var body: some View {
         Toggle("Collision Shapes", isOn: $model.showsCollisions).keyboardShortcut("k")
+        Toggle("Collisions in Red", isOn: $model.findsCollisions).keyboardShortcut("k", modifiers: [.command, .shift])
         Toggle("Axes of Links", isOn: $model.marks.has(.axes)).keyboardShortcut("1", modifiers: [.command, .option])
         Toggle("Center of Mass", isOn: $model.marks.has(.mass)).keyboardShortcut("2", modifiers: [.command, .option])
         Toggle("Inertia", isOn: $model.marks.has(.inertia)).keyboardShortcut("3", modifiers: [.command, .option])

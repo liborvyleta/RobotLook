@@ -19,6 +19,7 @@ A free, open-source viewer of URDF and xacro robot models for macOS. No ROS need
 - **Previews in Finder.** Select a `.urdf` or `.xacro` file and press space. The robot is there, with all its parts, and you can turn it around.
 - **Opens xacro without ROS.** Templates are filled in on your Mac. When one describes several robots, RobotLook asks which one you want, and its settings are there to change.
 - **Moves every joint.** Use a slider, type an exact number, click a part of the robot and drag it, or let all joints swing at once.
+- **Shows collisions.** Move the robot and parts that run into each other turn red, with their names below.
 - **Finds mistakes.** Missing meshes, joints without limits, links that hang in the air, meshes in millimeters, and masses or inertias that no real object can have.
 - **Shows what is inside.** Collision shapes, the axes of each link, centers of mass and inertia. Click a part to see its mass, joint and file.
 - **Follows your work.** Save the file in your editor and the robot changes at once, in the same pose. If you save it half-finished, the last good robot stays.
@@ -58,7 +59,8 @@ scripts/build.sh --install
 
 - Meshes can be STL, DAE or OBJ. SDF and MJCF robots aren't supported.
 - The xacro reader is written from scratch. Compared with the original on 521 files from 14 public repositories, it gives the same result for 494 of the 495 files that the original can open.
-- RobotLook shows robots, it doesn't simulate them. There is no gravity and parts can pass through each other.
+- RobotLook shows robots, it doesn't simulate them. There is no gravity, and parts that collide turn red but don't stop.
+- Collisions use the collision shapes from the file, triangle by triangle. Parts joined by a joint and parts that overlap already at rest are left out. In 1,200 random poses of four robots, 1,198 gave the same colliding parts as [FCL](https://github.com/flexible-collision-library/fcl).
 - The Finder preview may read files in other folders, because that is where the meshes are. Nothing leaves your Mac.
 
 Something doesn't look right? [Open an issue](https://github.com/liborvyleta/RobotLook/issues) and attach the robot, or a link to it.
