@@ -113,4 +113,30 @@ final class XacroTests: XCTestCase {
         XCTAssertFalse(robot.plainText.contains("xacro"))
         XCTAssertEqual(try URDF.robot(from: Data(robot.plainText.utf8)).links.map(\.name), ["a"])
     }
+
+    func testNamesTheFileWithTheWholeRobot() throws {
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), inside = work.appendingPathComponent("parts")
+        try FileManager.default.createDirectory(at: inside, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: work) }
+        func write(_ name: String, _ body: String) throws -> URL {
+            let file = work.appendingPathComponent(name)
+            try Data("<robot name=\"r\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">\(body)</robot>".utf8).write(to: file)
+            return file
+        }
+        let leg = try write("parts/leg.xacro", "<xacro:macro name=\"leg\" params=\"name\"><link name=\"${name}\"/></xacro:macro>")
+        let legs = try write("legs.xacro", "<xacro:include filename=\"parts/leg.xacro\"/>")
+        _ = try write("dog.xacro", "<xacro:include filename=\"legs.xacro\"/><xacro:leg name=\"left\"/>")
+        _ = try write("cup.urdf", "<link name=\"cup\"/>")
+        func explain(_ file: URL) -> Explanation {
+            do { _ = try URDF.anyRobot(at: file); return Explanation(of: CocoaError(.featureUnsupported), in: file) } catch { return Explanation(of: error, in: file) }
+        }
+        // Another file that only passes the blocks on is no help, and neither is a robot without them.
+        XCTAssertEqual(explain(legs).robots.map(\.lastPathComponent), ["dog.xacro"])
+        XCTAssertEqual(explain(legs).text, "This template is a part of other files. The whole robot is in “dog.xacro”.")
+        // Without a package only the same folder is searched.
+        XCTAssertEqual(explain(leg).robots, [])
+        XCTAssertTrue(explain(leg).text.contains("building blocks"))
+        try Data("<package><name>dog</name></package>".utf8).write(to: work.appendingPathComponent("package.xml"))
+        XCTAssertEqual(explain(leg).robots.map(\.lastPathComponent), ["dog.xacro"])
+    }
 }

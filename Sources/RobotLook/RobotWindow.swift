@@ -69,6 +69,7 @@ struct RobotWindow: View {
 private struct FailureView: View {
     let model: RobotModel
     let failure: RobotModel.Failure
+    @Environment(\.openDocument) private var openDocument
 
     /// Buttons of one size that fit the longest name.
     private func width(for names: [String]) -> CGFloat { min(CGFloat(names.map(\.count).max() ?? 0) * 8 + 40, 260) }
@@ -96,8 +97,14 @@ private struct FailureView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ContentUnavailableView {
-                Label("Can’t Show This Robot", systemImage: "exclamationmark.triangle")
-            } description: { Text(failure.text).textSelection(.enabled) }
+                Label(failure.explanation.title, systemImage: failure.explanation.robots.isEmpty ? "exclamationmark.triangle" : "puzzlepiece")
+            } description: {
+                Text(failure.explanation.text).textSelection(.enabled)
+            } actions: {
+                ForEach(failure.explanation.robots, id: \.self) { file in
+                    Button("Open \(file.lastPathComponent)") { Task { try? await openDocument(at: file) } }
+                }
+            }
         }
     }
 }

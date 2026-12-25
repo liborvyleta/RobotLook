@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 /// One open robot: its scene, the values of its joints and what is shown.
 @MainActor @Observable
 final class RobotModel {
-    struct Failure { var text: String, choice: Xacro.Choice?, arguments: [Xacro.Argument] }
+    struct Failure { var explanation: Explanation, choice: Xacro.Choice?, arguments: [Xacro.Argument] }
     enum State { case loading, ready(RobotScene), failed(Failure) }
 
     let url: URL
@@ -89,7 +89,8 @@ final class RobotModel {
             if let choice = problem?.choice { choices[choice.argument] = choice.values }
             // A half-finished change shouldn't take the robot away.
             if scene != nil, problem?.choice == nil { return trouble = error.localizedDescription }
-            state = .failed(Failure(text: error.localizedDescription, choice: problem?.choice, arguments: problem?.arguments ?? []))
+            let explanation = await Task.detached(priority: .userInitiated) { Explanation(of: error, in: url) }.value
+            state = .failed(Failure(explanation: explanation, choice: problem?.choice, arguments: problem?.arguments ?? []))
         }
     }
 

@@ -28,13 +28,43 @@ final class PreviewController: NSViewController, QLPreviewingController {
     }
 
     func preparePreviewOfFile(at url: URL) async throws {
-        // Quick Look shows its own spinner until this returns, and the error's text if it throws.
-        let scene = try await Task.detached(priority: .userInitiated) {
-            RobotScene(robot: try URDF.anyRobot(at: url), file: url)
+        // Quick Look shows its own spinner until this returns.
+        let result = await Task.detached(priority: .userInitiated) { () -> Result<RobotScene, Failure> in
+            do { return .success(RobotScene(robot: try URDF.anyRobot(at: url), file: url)) }
+            catch { return .failure(Failure(explanation: Explanation(of: error, in: url))) }
         }.value
-        robotView.show(scene)
-        label.stringValue = [scene.summary, scene.assumption, scene.warning].compactMap { $0 }.joined(separator: "\n")
         // Shows up in Console when someone looks for the reason why a preview is wrong.
-        Logger(subsystem: "io.github.liborvyleta.robotlook", category: "preview").notice("\(scene.summary, privacy: .public), \(scene.missing.count) parts missing")
+        let log = Logger(subsystem: "io.github.liborvyleta.robotlook", category: "preview")
+        switch result {
+        case .success(let scene):
+            robotView.show(scene)
+            label.stringValue = [scene.summary, scene.assumption, scene.warning].compactMap { $0 }.joined(separator: "\n")
+            log.notice("\(scene.summary, privacy: .public), \(scene.missing.count) parts missing")
+        case .failure(let failure):
+            // Finder would only show the icon of the file if this threw the error.
+            show(failure.explanation)
+            log.notice("no robot: \(failure.explanation.text, privacy: .public)")
+        }
+    }
+
+    private struct Failure: Error { let explanation: Explanation }
+
+    private func show(_ explanation: Explanation) {
+        robotView.removeFromSuperview()
+        let title = NSTextField(labelWithString: explanation.title), text = NSTextField(wrappingLabelWithString: explanation.text)
+        title.font = .systemFont(ofSize: 22, weight: .bold)
+        text.font = .systemFont(ofSize: NSFont.systemFontSize)
+        text.textColor = .secondaryLabelColor
+        text.alignment = .center
+        let stack = NSStackView(views: [title, text])
+        stack.orientation = .vertical
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            stack.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -48),
+            text.widthAnchor.constraint(lessThanOrEqualToConstant: 460),
+        ])
     }
 }
