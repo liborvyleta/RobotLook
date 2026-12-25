@@ -14,7 +14,7 @@ A free, open-source viewer of URDF and xacro robot models for macOS. No ROS need
 
 ### [Download for Mac](https://github.com/liborvyleta/RobotLook/releases/latest/download/RobotLook.dmg)
 
-<a href="docs/intro.mp4"><img src="docs/intro.webp" width="860" alt="Pressing space on a robot file in Finder shows the robot. In the RobotLook window its joints move with sliders and by dragging, parts show their mass, a template gets a gripper from its settings, and a mistake disappears when the file is fixed"></a>
+<a href="docs/intro.mp4"><img src="docs/intro.webp" width="860" alt="Pressing space on a robot file in Finder shows the robot. In the RobotLook window its joints move with sliders and by dragging, parts that collide turn red, a click shows the mass of a part, a template gets a gripper from its settings, and a mistake disappears when the file is fixed"></a>
 
 <sub><a href="docs/intro.mp4">Watch with sound</a></sub>
 
