@@ -20,8 +20,12 @@ public final class RobotScene: @unchecked Sendable {
     private var frames: [String: SCNNode] = [:]
     private var visuals: [SCNNode] = [], collisions: [SCNNode] = []
     private(set) var links: [String: SCNNode] = [:]
+    /// The joint each link hangs on. A broken file can give it several.
+    private var holder: [String: String] = [:]
     /// Where each mesh was found.
     public private(set) var meshFiles: [String: URL] = [:]
+    /// Whether the robot's glTF files break the rule that Y is up.
+    private(set) var filesHaveZUp = false
     let overlays = Overlays()
 
     /// Reads the meshes too, so call it away from the main thread.
@@ -51,7 +55,8 @@ public final class RobotScene: @unchecked Sendable {
             guard size > 0, let box = link.inertia?.box, case let ratio = Float(box.max()) / size, ratio > 10 || ratio < 0.02 else { return nil }
             return Finding(.unclear, "The inertia of “\(link.name)” matches an object \(meters(Float(box.max()))) across, but the part is \(meters(size)). Check its units.", link: link.name)
         }
-        return (files + omissions + sizes + robot.findings).sorted { $0.weight.rawValue < $1.weight.rawValue }
+        let axes = filesHaveZUp ? [Finding(.unclear, "The glTF files have Z up. The format wants Y up, so RViz and others may turn the parts.")] : []
+        return (files + omissions + sizes + axes + robot.findings).sorted { $0.weight.rawValue < $1.weight.rawValue }
     }()
 
     private func link(using file: String) -> String? {
@@ -65,7 +70,7 @@ public final class RobotScene: @unchecked Sendable {
     public func pose(_ pose: [String: Double]) {
         let values = robot.values(for: pose)
         for joint in robot.joints {
-            guard let node = links[joint.child] else { continue }
+            guard let node = links[joint.child], holder[joint.child] ?? joint.name == joint.name else { continue }
             node.simdTransform = joint.origin * joint.motion(at: values[joint.name] ?? 0)
         }
         overlays.follow(self)
@@ -234,6 +239,7 @@ public final class RobotScene: @unchecked Sendable {
         for joint in robot.joints {
             guard let parent = links[joint.parent], let child = links[joint.child], child.parent == nil, !parent.isInside(child) else { continue }
             parent.addChildNode(child)
+            holder[joint.child] = joint.name
         }
         for node in links.values where node.parent == nil { world.addChildNode(node) }
     }
@@ -258,6 +264,7 @@ public final class RobotScene: @unchecked Sendable {
             }
         }
         let meshes = Dictionary(uniqueKeysWithValues: zip(keys, loaded))
+        settleAxes(meshes)
         for (key, node) in zip(keys, loaded) where node == nil && !missing.contains(key.file) { missing.append(key.file) }
 
         for link in robot.links {
@@ -274,6 +281,27 @@ public final class RobotScene: @unchecked Sendable {
         }
         // Some files only describe the shapes used for collisions.
         if visuals.isEmpty { collisions.forEach { $0.isHidden = false } }
+    }
+
+    /// Decides which axis is up in the robot's glTF files.
+    private func settleAxes(_ meshes: [MeshKey: SCNNode?]) {
+        var standing: [SCNNode] = [], boxes: [String: Box] = [:]
+        for (key, node) in meshes {
+            guard let axes = node?.childNode(withName: MeshLoader.standing, recursively: true) else { continue }
+            standing.append(axes)
+            boxes[key.file] = Box(around: axes, in: axes)
+        }
+        guard !standing.isEmpty else { return }
+        filesHaveZUp = UpAxis.isZ(in: robot, boxes) { shape in
+            switch shape.geometry {
+            case .box(let size): return Box(half: size / 2)
+            case .sphere(let radius): return Box(half: [radius, radius, radius])
+            case .cylinder(let radius, let length): return Box(half: [radius, radius, length / 2])
+            case .capsule(let radius, let length): return Box(half: [radius, radius, length / 2 + radius])
+            case .mesh(let file, let scale): return boxes[file] == nil ? (meshes[MeshKey(file: file, scale: scale)] ?? nil).map { Box(around: $0) } : nil
+            }
+        }
+        if filesHaveZUp { for axes in standing { axes.simdOrientation = simd_quatf(angle: 0, axis: [1, 0, 0]) } }
     }
 
     private func node(for shape: Robot.Shape, _ meshes: [MeshKey: SCNNode?], collision: Bool) -> SCNNode? {

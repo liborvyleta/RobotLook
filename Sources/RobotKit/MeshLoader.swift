@@ -6,16 +6,34 @@ import simd
 enum MeshLoader {
     /// Marks a node whose file brings its own colors.
     static let colored = "colored"
+    /// The node inside one that stands a glTF file up.
+    static let standing = "standing"
 
     static func node(at url: URL, scale: SIMD3<Float>) -> SCNNode? {
+        let folder = url.deletingLastPathComponent()
+        func read(_ name: String) -> Data? {
+            [name.removingPercentEncoding ?? name, name].lazy.map { folder.appendingPathComponent($0).standardizedFileURL }
+                .first { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }.flatMap { try? Data(contentsOf: $0, options: .mappedIfSafe) }
+        }
         switch url.pathExtension.lowercased() {
         case "stl":
             guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), let mesh = STL.mesh(from: data, scale: scale) else { return nil }
             return SCNNode(geometry: geometry(mesh))
         case "dae":
             guard let data = try? Data(contentsOf: url), let file = Collada(data) else { return nil }
-            return node(file, folder: url.deletingLastPathComponent(), scale: scale)
-        case "obj", "ply", "usdz", "usd", "usdc", "usda":
+            // ROS uses the file's unit, and ignores which axis it calls up.
+            return node(file.parts, folder: folder, scale: scale * file.unit)
+        case "obj":
+            guard let data = try? Data(contentsOf: url), let file = OBJ(data, read: read) else { return nil }
+            return node(file.parts, folder: folder, scale: scale)
+        case "gltf", "glb":
+            guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), let file = GLTF(data, read: read) else { return nil }
+            let node = node(file.parts, folder: folder, scale: scale)
+            // RobotScene turns it back when that fits the robot better.
+            node.childNodes[0].childNodes[0].name = standing
+            node.childNodes[0].childNodes[0].simdOrientation = UpAxis.turn
+            return node
+        case "ply", "usdz", "usd", "usdc", "usda":
             return scene(at: url, scale: scale)
         default:
             return nil
@@ -33,15 +51,20 @@ enum MeshLoader {
                           componentsPerVector: components, bytesPerComponent: 4, dataOffset: 0, dataStride: MemoryLayout<Vector>.stride)
     }
 
-    private static func node(_ file: Collada, folder: URL, scale: SIMD3<Float>) -> SCNNode {
-        let holder = SCNNode(), result = SCNNode()
-        for part in file.parts {
-            let indices = (0..<UInt32(part.positions.count)).map { $0 }
+    private static func node(_ parts: [MeshPart], folder: URL, scale: SIMD3<Float>) -> SCNNode {
+        let holder = SCNNode(), axes = SCNNode(), result = SCNNode()
+        var pictures: [MeshPart.Picture: NSImage?] = [:]
+        for part in parts {
+            let indices = part.indices.isEmpty ? Array(0..<UInt32(part.positions.count)) : part.indices
             var sources = [source(part.positions, .vertex, 3), source(part.normals, .normal, 3)]
             if !part.coordinates.isEmpty { sources.append(source(part.coordinates, .texcoord, 2)) }
             let geometry = SCNGeometry(sources: sources, elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
             let material = Look.material(part.paint.color ?? Look.gray)
-            if let name = part.paint.picture, !part.coordinates.isEmpty, let picture = picture(name, folder) {
+            if let source = part.paint.picture, !part.coordinates.isEmpty {
+                if pictures[source] == nil { pictures[source] = .some(picture(source, folder)) }
+            }
+            if let picture = part.paint.picture.flatMap({ pictures[$0] ?? nil }), !part.coordinates.isEmpty {
+                if part.paint.dyes { material.multiply.contents = material.diffuse.contents }
                 material.diffuse.contents = picture
                 material.diffuse.wrapS = .repeat; material.diffuse.wrapT = .repeat
             }
@@ -49,21 +72,27 @@ enum MeshLoader {
             geometry.materials = [material]
             let node = SCNNode(geometry: geometry)
             node.simdTransform = part.transform
-            holder.addChildNode(node)
+            axes.addChildNode(node)
         }
-        // ROS uses the file's unit, and ignores which axis it calls up.
-        holder.simdScale = scale * file.unit
+        holder.simdScale = scale
+        holder.addChildNode(axes)
         result.name = colored
         result.addChildNode(holder)
         return result
     }
 
-    private static func picture(_ name: String, _ folder: URL) -> NSImage? {
+    private static func picture(_ source: MeshPart.Picture, _ folder: URL) -> NSImage? {
+        guard case .file(let name) = source else {
+            if case .inside(let data) = source { return NSImage(data: data) }
+            return nil
+        }
         let path = name.hasPrefix("file://") ? String(name.dropFirst(7)) : name
         let clean = (path.removingPercentEncoding ?? path).replacingOccurrences(of: "\\", with: "/"), last = (clean as NSString).lastPathComponent
         // Files often keep the path from their author's computer.
-        let places = [folder.appendingPathComponent(clean), folder.appendingPathComponent(last), folder.appendingPathComponent("../materials/textures/" + last), folder.appendingPathComponent("textures/" + last)]
-        return places.lazy.compactMap { NSImage(contentsOf: $0.standardizedFileURL) }.first
+        var places = [clean, last, "../materials/textures/" + last, "textures/" + last]
+        // Blender leaves out the ending of a picture kept inside its own file.
+        if (last as NSString).pathExtension.isEmpty { places += [last + ".png", last + ".jpg"] }
+        return places.lazy.compactMap { NSImage(contentsOf: folder.appendingPathComponent($0).standardizedFileURL) }.first
     }
 
     private static func scene(at url: URL, scale: SIMD3<Float>) -> SCNNode? {
@@ -80,6 +109,7 @@ enum MeshLoader {
                 material.lightingModel = .physicallyBased
                 material.roughness.contents = 0.6
                 material.metalness.contents = 0.0
+                material.emission.contents = NSColor.black
                 material.isDoubleSided = true
             }
         }

@@ -50,6 +50,12 @@ final class URDFTests: XCTestCase {
         XCTAssertEqual(robot.links[0].visuals[2].geometry, .mesh("a.stl", scale: [1, 1, 1]))
     }
 
+    func testColorsUpTo255() throws {
+        let robot = try robot("<link name=\"a\"><visual><geometry><sphere radius=\"1\"/></geometry><material name=\"o\"><color rgba=\"255 102 0 255\"/></material></visual></link>")
+        XCTAssertEqual(robot.links[0].visuals[0].color, [1, 0.4, 0, 1])
+        XCTAssertTrue(robot.findings.contains { $0.text.contains("go up to 255") })
+    }
+
     func testJointsFollowOthersEvenInAChainOrACircle() throws {
         func joint(_ name: String, _ extra: String) -> String {
             "<joint name=\"\(name)\" type=\"continuous\"><parent link=\"a\"/><child link=\"\(name)L\"/>\(extra)</joint>"
@@ -121,6 +127,28 @@ final class MeshFinderTests: XCTestCase {
         XCTAssertEqual(find("meshes/a.stl", have: "/work/src/arm_description/meshes/a.stl"), "/work/src/arm_description/meshes/a.stl", "written from the package's folder")
         XCTAssertEqual(find("file:///m/a%20b.stl", have: "/m/a b.stl"), "/m/a b.stl")
         XCTAssertEqual(find("a.stl", have: "/work/src/arm_description/urdf/meshes/a.stl"), "/work/src/arm_description/urdf/meshes/a.stl")
+    }
+
+    func testPathsFromOtherComputersAndTools() {
+        let mesh = "/work/src/arm_description/meshes/a.stl"
+        XCTAssertEqual(find("file:///root/ws/install/arm_description/share/arm_description/meshes/a.stl", have: mesh), mesh)
+        XCTAssertEqual(find("$(find arm_description)/meshes/a.stl", have: mesh), mesh)
+        XCTAssertEqual(find("file://$(find arm_description)/meshes/a.stl", have: mesh), mesh)
+        // Onshape's exporter.
+        XCTAssertEqual(find("package://a.stl", file: "/d/dog/robot.urdf", have: "/d/dog/assets/a.stl", "/d/dog/assets/merged/a.stl"), "/d/dog/assets/a.stl")
+        XCTAssertNil(find("package://a.stl", file: "/d/dog/robot.urdf", have: "/d/dog/left/a.stl", "/d/dog/right/a.stl"), "either could be the wrong part")
+        XCTAssertNil(find("package://", have: mesh))
+    }
+
+    func testPackageWhoseNameAnotherFolderHas() throws {
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent("robotlook-\(UUID().uuidString)"), file = work.appendingPathComponent("made/robots/r.urdf")
+        defer { try? FileManager.default.removeItem(at: work) }
+        for folder in ["arm/meshes", "arm_manual/meshes", "made/robots"] {
+            try FileManager.default.createDirectory(at: work.appendingPathComponent(folder), withIntermediateDirectories: true)
+        }
+        try Data("<package><name>arm</name></package>".utf8).write(to: work.appendingPathComponent("arm_manual/package.xml"))
+        try Data().write(to: work.appendingPathComponent("arm_manual/meshes/a.stl"))
+        XCTAssertEqual(MeshFinder(robotFile: file).find("package://arm/meshes/a.stl")?.path.hasSuffix("/arm_manual/meshes/a.stl"), true)
     }
 }
 

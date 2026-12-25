@@ -16,13 +16,17 @@ public final class MeshFinder {
     }
 
     public func find(_ name: String) -> URL? {
-        let name = (name.removingPercentEncoding ?? name).replacingOccurrences(of: "\\", with: "/")
+        var name = (name.removingPercentEncoding ?? name).replacingOccurrences(of: "\\", with: "/")
+        // Some files count on xacro to fill in the folder, even without being a template.
+        if let match = name.prefixMatch(of: #/(file:\/\/)?\$\(find\s+([^)\s]+)\s*\)\/*/#) { name = "package://\(match.2)/" + name[match.range.upperBound...] }
         for scheme in ["package://", "model://"] where name.hasPrefix(scheme) {
             let path = name.dropFirst(scheme.count).split(separator: "/").map(String.init)
-            guard let package = path.first, path.count > 1 else { return nil }
+            guard let package = path.first else { return nil }
+            // Onshape's exporter leaves the package out: "package://arm.stl".
+            guard path.count > 1 else { return nearby(path) }
             return inPackage(package, Array(path.dropFirst())) ?? nearby(path)
         }
-        if name.hasPrefix("file://") { return checked(URL(fileURLWithPath: String(name.dropFirst(7)))) }
+        if name.hasPrefix("file://") { name = String(name.dropFirst(7)) }
         if name.hasPrefix("/") { return checked(URL(fileURLWithPath: name)) ?? nearby(name.split(separator: "/").map(String.init)) }
         for base in ancestors.prefix(4) {
             if let found = checked(base.appendingPathComponent(name)) { return found }
@@ -47,7 +51,8 @@ public final class MeshFinder {
             if base.lastPathComponent == package, let found = checked(base.appendingPathComponent(rest)) { return found }
             if let found = checked(base.appendingPathComponent(package).appendingPathComponent(rest)) { return found }
         }
-        return packages.folder(of: package).flatMap { checked($0.appendingPathComponent(rest)) }
+        func inside(_ folder: URL?) -> URL? { folder.flatMap { checked($0.appendingPathComponent(rest)) } }
+        return inside(packages.folder(of: package)) ?? inside(packages.folder(calling: package))
     }
 
     /// For packages that were renamed or moved after downloading, such as "robot_description-main".
@@ -65,7 +70,9 @@ public final class MeshFinder {
             (url, zip(url.pathComponents.reversed(), wanted).prefix { $0.0.lowercased() == $0.1 }.count)
         }
         guard let best = scored.map(\.1).max() else { return nil }
-        let fitting = scored.filter { $0.1 == best }
+        var fitting = scored.filter { $0.1 == best }
+        // With nothing but a name, the file nearest to the robot is the one: "assets/arm.stl" rather than "assets/old/arm.stl".
+        if path.count == 1, let least = fitting.map(\.0.pathComponents.count).min() { fitting.removeAll { $0.0.pathComponents.count > least } }
         return fitting.count == 1 ? fitting[0].0 : nil
     }
 

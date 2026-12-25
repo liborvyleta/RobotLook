@@ -63,11 +63,12 @@ scripts/build.sh --install
 
 ## Good to know
 
-- Meshes can be STL, DAE or OBJ. SDF and MJCF robots aren't supported.
-- The xacro reader is written from scratch. Compared with the original on 521 files from 14 public repositories, it gives the same result for 494 of the 495 files that the original can open.
+- Meshes can be STL, DAE, OBJ or glTF. SDF and MJCF robots aren't supported.
+- glTF files should have Y up, and RobotLook stands them up as Drake and the latest RViz do. If a robot only fits together the other way, it leaves them as they are and says so.
+- The xacro reader is written from scratch. Compared with the original on 2,012 files from 100 public repositories, it gives the same result for all 1,783 files that the original can open.
 - RobotLook shows robots, it doesn't simulate them. There is no gravity, and parts that collide turn red but don't stop.
 - Collisions use the collision shapes from the file, triangle by triangle. Parts joined by a joint and parts that overlap already at rest are left out. In 1,200 random poses of four robots, 1,198 gave the same colliding parts as [FCL](https://github.com/flexible-collision-library/fcl).
-- The Finder preview may read files in other folders, because that is where the meshes are. Nothing leaves your Mac.
+- The Finder preview may read files in other folders, because that is where the meshes are. macOS asks before it opens your Documents folder, and the preview waits for your answer. Nothing leaves your Mac.
 
 Something doesn't look right? [Open an issue](https://github.com/liborvyleta/RobotLook/issues) and attach the robot, or a link to it.
 

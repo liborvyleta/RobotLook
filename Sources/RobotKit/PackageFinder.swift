@@ -20,6 +20,9 @@ final class PackageFinder {
         return answer
     }
 
+    /// The folder whose package.xml gives it this name, even where another folder is called the same.
+    func folder(calling package: String) -> URL? { index[package] }
+
     private func search(_ package: String) -> URL? {
         for base in ancestors {
             if base.lastPathComponent == package || name(in: base) == package { return base }

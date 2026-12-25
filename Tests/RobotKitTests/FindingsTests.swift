@@ -31,6 +31,14 @@ final class FindingsTests: XCTestCase {
         XCTAssertTrue(try texts(link("a", 1, 1, 1, 3)).contains("larger than the other two"))
         XCTAssertTrue(try texts(link("a", 1, 1, 1, 1, xy: 2)).contains("above zero"))
         XCTAssertTrue(try texts(link("a", -1)).contains("mass of “a”"))
+        XCTAssertTrue(try texts(link("a") + link("b") + joint("j", "a", "b") + joint("k", "b", "a")).contains("form a circle"))
+    }
+
+    /// Drake's files hang the robot on "world" without saying what that is.
+    func testRobotHangingOnALinkThatIsntThereStillHasABase() throws {
+        let robot = try robot(link("a") + link("b") + joint("w", "world", "a", type: "fixed") + joint("j", "a", "b"))
+        XCTAssertEqual(robot.roots, ["a"])
+        XCTAssertEqual(robot.findings.map(\.text), ["“w” connects the link “world”, which doesn’t exist"])
     }
 
     func testPointsWithoutMassAreFine() throws {

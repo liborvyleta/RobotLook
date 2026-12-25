@@ -90,9 +90,9 @@ public struct Robot: Sendable {
     /// The joints a person can move: those that aren't fixed and don't follow another.
     public var controls: [Joint] { joints.filter { $0.moves && $0.mimic == nil } }
 
-    /// Links that no joint holds. A valid file has one.
+    /// Links that hang on no other link. A valid file has one.
     public var roots: [String] {
-        let held = Set(joints.map(\.child))
+        let names = Set(links.map(\.name)), held = Set(joints.filter { names.contains($0.parent) }.map(\.child))
         return links.map(\.name).filter { !held.contains($0) }
     }
 

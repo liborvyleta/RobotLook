@@ -67,6 +67,9 @@ public enum URDF {
         let joints = root.elements(forName: "joint")
         var robot = Robot(name: root["name"] ?? "", links: links, joints: joints.compactMap(joint))
         robot.remarks = joints.compactMap(remark)
+        if ((try? root.nodes(forXPath: ".//color")) ?? []).contains(where: { ($0 as? XMLElement)?["rgba"].map(numbers)?.prefix(3).max() ?? 0 > 1 }) {
+            robot.remarks.append(Finding(.unclear, "Some colors go up to 255. URDF counts them from 0 to 1, so others may show white."))
+        }
         robot.arguments = template?.arguments ?? []
         robot.omissions = template?.warnings ?? []
         robot.files = template?.files ?? [file].compactMap { $0 }
@@ -168,7 +171,10 @@ public enum URDF {
 
     private static func color(of material: XMLElement) -> SIMD4<Float>? {
         guard let parts = material.first("color")?["rgba"].map(numbers), parts.count >= 3 else { return nil }
-        return SIMD4(parts[0], parts[1], parts[2], parts.count > 3 ? parts[3] : 1)
+        let color = SIMD4(parts[0], parts[1], parts[2], parts.count > 3 ? parts[3] : 1)
+        // Some files count up to 255 as painting programs do.
+        let most: Float = max(color.x, color.y, color.z) > 1 ? 255 : 1
+        return simd_clamp(SIMD4(color.x / most, color.y / most, color.z / most, color.w > 1 ? 1 : color.w), .zero, .one)
     }
 
     private static func origin(_ element: XMLElement) -> simd_float4x4 {
