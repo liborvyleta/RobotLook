@@ -10,6 +10,7 @@ struct RobotWindow: View {
 
     var body: some View {
         content
+            .safeAreaInset(edge: .top, spacing: 0) { UpdateNotice(updates: .shared) }
             .frame(minWidth: 420, minHeight: 360)
             .inspector(isPresented: $showsSide) {
                 SideBar(model: model).inspectorColumnWidth(min: 260, ideal: 300, max: 440)
@@ -62,6 +63,29 @@ struct RobotWindow: View {
             }
         }
         .font(.callout).foregroundStyle(.secondary)
+    }
+}
+
+/// Says that there is a newer version, until someone closes it.
+struct UpdateNotice: View {
+    let updates: UpdateChecker
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if let version = updates.notice {
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.down.circle.fill").foregroundStyle(.tint)
+                Text("RobotLook \(version.description) is available").lineLimit(1)
+                Button("Download") { openURL(UpdateChecker.page) }.controlSize(.small)
+                Spacer(minLength: 0)
+                Button("Close", systemImage: "xmark") { updates.closeNotice() }
+                    .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.secondary).help("Hide until the next version")
+            }
+            .font(.callout)
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .background(.bar)
+            .overlay(alignment: .bottom) { Divider() }
+        }
     }
 }
 

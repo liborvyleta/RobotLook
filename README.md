@@ -68,7 +68,8 @@ scripts/build.sh --install
 - The xacro reader is written from scratch. Compared with the original on 2,012 files from 100 public repositories, it gives the same result for all 1,783 files that the original can open.
 - RobotLook shows robots, it doesn't simulate them. There is no gravity, and parts that collide turn red but don't stop.
 - Collisions use the collision shapes from the file, triangle by triangle. Parts joined by a joint and parts that overlap already at rest are left out. In 1,200 random poses of four robots, 1,198 gave the same colliding parts as [FCL](https://github.com/flexible-collision-library/fcl).
-- The Finder preview may read files in other folders, because that is where the meshes are. macOS asks before it opens your Documents folder, and the preview waits for your answer. Nothing leaves your Mac.
+- The Finder preview may read files in other folders, because that is where the meshes are. macOS asks before it opens your Documents folder, and the preview waits for your answer.
+- Your robots never leave your Mac. Once a day, while it is open, RobotLook asks GitHub for the number of the newest version and tells you when there is one. You can turn that off in the RobotLook menu. The Finder preview never goes online.
 
 Something doesn't look right? [Open an issue](https://github.com/liborvyleta/RobotLook/issues) and attach the robot, or a link to it.
 

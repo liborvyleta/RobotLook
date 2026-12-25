@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 
 @main
 struct RobotLookApp: App {
+    init() { Task { await UpdateChecker.shared.run() } }
+
     var body: some Scene {
         DocumentGroup(viewing: RobotFile.self) { file in
             if let url = file.fileURL { RobotWindow(url: url) }
@@ -29,6 +31,7 @@ struct RobotCommands: Commands {
     @FocusedValue(\.robot) private var model
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) { UpdateMenu(updates: .shared) }
         CommandGroup(replacing: .saveItem) {
             Button("Save Picture…") { model?.savePicture() }.keyboardShortcut("s").disabled(model?.scene == nil)
             Button("Export as URDF…") { model?.exportURDF() }.keyboardShortcut("e", modifiers: [.command, .shift])
@@ -56,6 +59,18 @@ struct RobotCommands: Commands {
         CommandGroup(replacing: .help) {
             Link("RobotLook on GitHub", destination: URL(string: "https://github.com/liborvyleta/RobotLook")!)
         }
+    }
+}
+
+/// The way to a newer version and the switch for looking for it.
+struct UpdateMenu: View {
+    @Bindable var updates: UpdateChecker
+
+    var body: some View {
+        if let version = updates.available {
+            Link("Download RobotLook \(version.description)…", destination: UpdateChecker.page)
+        }
+        Toggle("Check for Updates Once a Day", isOn: $updates.isEnabled)
     }
 }
 
