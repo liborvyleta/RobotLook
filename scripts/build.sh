@@ -18,7 +18,7 @@ for arg in "$@"; do
   esac
 done
 
-version="${VERSION:-0.2.0}"
+version="${VERSION:-0.2.1}"
 app=build/RobotLook.app
 appex="$app/Contents/PlugIns/Preview.appex"
 flags=(-c release)
