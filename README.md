@@ -71,6 +71,10 @@ scripts/build.sh --install
 - The Finder preview may read files in other folders, because that is where the meshes are. macOS asks before it opens your Documents folder, and the preview waits for your answer.
 - Your robots never leave your Mac. Once a day, while it is open, RobotLook asks GitHub for the number of the newest version and tells you when there is one. You can turn that off in the RobotLook menu. The Finder preview never goes online.
 
+## Work on it with me
+
+Send a fix, an idea or a robot that doesn't open. It's fine to use AI. [Here is how to start](.github/CONTRIBUTING.md).
+
 Something doesn't look right? [Open an issue](https://github.com/liborvyleta/RobotLook/issues) and attach the robot, or a link to it.
 
 ---

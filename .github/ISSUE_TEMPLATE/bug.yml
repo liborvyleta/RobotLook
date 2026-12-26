@@ -1,0 +1,30 @@
+name: Something doesn't work
+description: A robot doesn't open or looks wrong, or something else is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: And what did you expect? A picture helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: robot
+    attributes:
+      label: The robot
+      description: A link to it, or a ZIP with the file and its meshes. Send only robots you may share, everyone can see this page.
+  - type: input
+    id: version
+    attributes:
+      label: Version of RobotLook
+      description: You find it in the menu RobotLook → About RobotLook.
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Your Mac
+      placeholder: MacBook Air M3, macOS 27.2
+    validations:
+      required: true

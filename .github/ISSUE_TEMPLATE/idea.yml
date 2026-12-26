@@ -1,0 +1,17 @@
+name: I have an idea
+description: Something RobotLook could do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: And when would you use it?
+    validations:
+      required: true
+  - type: checkboxes
+    id: work
+    attributes:
+      label: Do you want to work on it?
+      options:
+        - label: I'd like to make it myself
